@@ -1,1 +1,0 @@
-Travel Genie ✈️ — An AI-powered personalized travel assistant for conversational flight booking, real-time recommendations, destination insights, and curated hotel suggestions based on traveler preferences, weather, and trip context.

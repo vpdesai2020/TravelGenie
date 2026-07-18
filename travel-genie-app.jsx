@@ -25,25 +25,28 @@ const FONT_CSS = `
 /* ---------------- demo data ---------------- */
 
 const FLIGHTS = [
-  { id: "tg", tag: "BEST OVERALL", tagColor: "#0B6B5D", airline: "Thai Airways", code: "TG 326",
+  { id: "tg", tag: "BEST OVERALL", tagColor: "#0B6B5D", airline: "SkyBridge Airlines", code: "SB 326",
     dep: "01:10", arr: "06:20", dur: "3h 40m", stops: "Direct", price: 18450, bag: "25kg checked bag included",
     note: "₹2,500 more than the cheapest option but saves almost 5 hours of travel." },
-  { id: "6e", tag: "CHEAPEST", tagColor: "#7C5C10", airline: "IndiGo", code: "6E 1053",
+  { id: "6e", tag: "CHEAPEST", tagColor: "#7C5C10", airline: "Nomad Air", code: "NM 1053",
     dep: "22:40", arr: "07:25 +1", dur: "8h 15m", stops: "1 stop · CCU", price: 15950, bag: "Cabin bag only",
     note: "Lowest fare, but a long overnight layover and no checked baggage." },
-  { id: "ai", tag: "BEST TIMINGS", tagColor: "#4A5568", airline: "Air India", code: "AI 2354",
+  { id: "ai", tag: "BEST TIMINGS", tagColor: "#4A5568", airline: "AeroJet", code: "AJ 2354",
     dep: "10:45", arr: "16:05", dur: "3h 50m", stops: "Direct", price: 19900, bag: "25kg checked bag included",
     note: "Comfortable daytime departure — land, check in, head straight out for dinner." },
 ];
 
 const HOTELS = [
-  { id: "h1", tag: "⭐ BEST MATCH", area: "Sukhumvit (Asok)", name: "Solaria Nikko Bangkok", price: 6200, rating: 4.5,
-    why: "350m from BTS Asok. Best access to nightlife, street food and easy transit for a friends trip.", dist: "350m from BTS" },
-  { id: "h2", tag: "💰 BEST VALUE", area: "Pratunam", name: "Amara Bangkok", price: 4800, rating: 4.3,
-    why: "Strong value near markets and food streets. Slightly further from nightlife hubs.", dist: "600m from BTS" },
-  { id: "h3", tag: "📍 BEST LOCATION", area: "Thonglor", name: "Akyra Thonglor", price: 6800, rating: 4.6,
-    why: "In the middle of Bangkok's bar and restaurant district. Walk home after midnight.", dist: "Nightlife district" },
+  { id: "h1", tag: "⭐ BEST MATCH", area: "City centre", name: "Solaria Nikko City Hotel", price: 6200, rating: 4.5,
+    why: "Great central location with quick access to dining, nightlife, and transit.", dist: "Central district" },
+  { id: "h2", tag: "💰 BEST VALUE", area: "Market quarter", name: "Amara Central Hotel", price: 4800, rating: 4.3,
+    why: "Strong value close to markets and local food streets.", dist: "Near markets" },
+  { id: "h3", tag: "📍 BEST LOCATION", area: "Lifestyle district", name: "Akyra Downtown", price: 6800, rating: 4.6,
+    why: "In the middle of the city's dining and nightlife scene.", dist: "Dining district" },
 ];
+
+const DESTINATIONS = ["Bangkok", "Dubai", "Tokyo"];
+const randomDestination = () => DESTINATIONS[Math.floor(Math.random() * DESTINATIONS.length)];
 
 const PLATFORMS = [
   { name: "Decathlon", price: 2299, url: "https://www.decathlon.in/search?query=water%20resistant%20travel%20backpack" },
@@ -60,6 +63,132 @@ const BACKPACK_OPTIONS = [
 
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 const inr = (n) => "₹" + n.toLocaleString("en-IN");
+
+const isBangkok = (destination) => destination?.toLowerCase?.() === "bangkok";
+const destinationCurrencyName = (destination) => {
+  if (!destination) return "local currency";
+  if (destination.toLowerCase() === "tokyo") return "Japanese Yen (¥)";
+  if (destination.toLowerCase() === "dubai") return "UAE Dirham (د.إ)";
+  if (destination.toLowerCase() === "bangkok") return "Thai Baht (฿)";
+  return `${destination} local currency`;
+};
+const localCurrencyLabel = (destination) => {
+  if (!destination) return "Local currency";
+  return `Use ${destinationCurrencyName(destination)} and carry some cash for small vendors; cards work best for bigger shops.`;
+};
+const entryLabel = (destination) => {
+  if (!destination) return "Check visa/entry rules";
+  if (destination.toLowerCase() === "tokyo") return "Check Japan visa requirements; many nationalities need a pre-approved visa or eVisa.";
+  if (destination.toLowerCase() === "dubai") return "Check UAE entry requirements; Indian travelers often need a pre-approved visa or visa on arrival rules.";
+  if (destination.toLowerCase() === "bangkok") return "Visa-free short stays for Indian passports";
+  return `Verify visa and entry requirements for travel to ${destination} before booking.`;
+};
+const arrivalAdvice = (destination) => isBangkok(destination)
+  ? "Airport Rail Link opens 6:00 AM · Grab ≈ ₹900 for 4"
+  : destination
+    ? `Airport transfer options vary by city; compare express trains, taxis, or ride apps for the fastest route into ${destination}.`
+    : "Airport transfer options vary by city; compare local rail, taxis, or ride apps for the fastest route.";
+const foodInterestLabels = (destination) => isBangkok(destination)
+  ? ["Chinatown street food (Yaowarat)", "Night markets — Jodd Fairs", "Mango sticky rice"]
+  : ["Local street food", "Popular neighborhood markets", "Top city food stalls"];
+
+const normalizeName = (input) => {
+  const trimmed = input.trim();
+  const lower = trimmed.toLowerCase();
+  const cleaned = lower
+    .replace(/^(hi|hello|hey|hiya|hii|hey there)[,!\s]*/i, "")
+    .replace(/^(i['’]?m|i am|my name is)\s+/i, "")
+    .replace(/^[,!\s]+/, "")
+    .trim();
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return trimmed;
+  const candidate = parts[0] === "i" && parts[1] ? parts[1] : parts[0];
+  return candidate[0].toUpperCase() + candidate.slice(1);
+};
+
+const parseJSON = (text) => {
+  try {
+    return JSON.parse(text.trim());
+  } catch {
+    const match = text.match(/\{[\s\S]*\}/);
+    if (match) {
+      try {
+        return JSON.parse(match[0]);
+      } catch (err) {
+        console.error("JSON parse fallback failed", err);
+      }
+    }
+    return null;
+  }
+};
+
+const fetchDestinationInsights = async (destination, interests = [], budget) => {
+  if (!OPENAI_KEY) return null;
+  const prompt = `You are Travel Genie, a travel assistant. A user is traveling from Bengaluru to ${destination}. Their interests are ${interests.join(", ") || "general travel"}, and the budget per person is ₹${budget || "unknown"}. Return only a valid JSON object with keys: weather, packing, bagSuggestion, currency, entry, arrival, foodHighlights. Keep each answer short, one or two sentences if possible.`;
+  const reply = await callOpenAI(prompt);
+  const parsed = parseJSON(reply);
+  if (!parsed) return null;
+  return {
+    weather: parsed.weather || "",
+    packing: parsed.packing || "",
+    bagSuggestion: parsed.bagSuggestion || "",
+    currency: parsed.currency || "",
+    entry: parsed.entry || "",
+    arrival: parsed.arrival || "",
+    foodHighlights: parsed.foodHighlights || "",
+  };
+};
+
+const defaultInsights = (destination, interests = []) => ({
+  weather: isBangkok(destination)
+    ? "Monsoon season — short heavy afternoon showers likely, 28–33°C."
+    : `Check the local weather for ${destination}. Pack a versatile rain layer and comfortable shoes for city exploration.`,
+  packing: isBangkok(destination)
+    ? "Light rain jacket, quick-dry layers, and comfortable walking shoes."
+    : `Pack for ${destination} with a light jacket, versatile daywear, and travel-ready shoes.`,
+  bagSuggestion: isBangkok(destination)
+    ? "Water-resistant backpack"
+    : `Light travel daypack for sightseeing in ${destination}`,
+  currency: localCurrencyLabel(destination),
+  entry: entryLabel(destination),
+  arrival: arrivalAdvice(destination),
+  foodHighlights: isBangkok(destination)
+    ? "Chinatown street food, night markets, mango sticky rice"
+    : `Local street food, popular markets, and top neighborhood dining in ${destination}`,
+});
+
+const OPENAI_KEY = import.meta.env.VITE_OPENAI_API_KEY;
+const OPENAI_MODEL = import.meta.env.VITE_OPENAI_MODEL || "gpt-4o-mini";
+const OPENAI_BASE_URL = import.meta.env.VITE_OPENAI_BASE_URL || "https://api.openai.com/v1";
+
+const callOpenAI = async (userPrompt) => {
+  if (!OPENAI_KEY) throw new Error("Missing OpenAI API key.");
+  const response = await fetch(`${OPENAI_BASE_URL}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${OPENAI_KEY}`,
+    },
+    body: JSON.stringify({
+      model: OPENAI_MODEL,
+      messages: [
+        {
+          role: "system",
+          content: "You are Travel Genie, a friendly travel assistant for planning trips. Extract a clean first name when greeting the user and avoid repeating their raw input. Do not echo phrases like 'I am' or 'I'm'. Keep answers concise, helpful, and travel-focused.",
+        },
+        { role: "user", content: userPrompt },
+      ],
+      temperature: 0.7,
+      max_tokens: 350,
+    }),
+  });
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`OpenAI request failed: ${response.status} ${errorText}`);
+  }
+  const data = await response.json();
+  return data?.choices?.[0]?.message?.content?.trim() || "Sorry, I couldn't generate an answer.";
+};
 
 /* ---------------- root component ---------------- */
 
@@ -103,6 +232,63 @@ export default function TravelGenie() {
     addMsg(card);
   };
 
+  const generateStepReply = async (step, input) => {
+    if (!OPENAI_KEY) return null;
+    const ctx = ctxRef.current;
+    let prompt;
+
+    switch (step) {
+      case "name":
+        prompt = `The user introduced themselves as \"${input}\". Reply as a friendly travel assistant: greet them by name and ask where they'd like to travel.`;
+        break;
+      case "destination":
+        prompt = `The user chose ${input} as their destination. Reply with a friendly acknowledgement, mention that the trip will be based on ${input}, and ask where they're flying from.`;
+        break;
+      case "origin":
+        prompt = `The user confirmed their origin as ${input}. Reply with a friendly acknowledgement and ask who is joining the trip.`;
+        break;
+      case "companions":
+        prompt = `The user selected ${input} for companions. Reply with a friendly acknowledgement, and if they are solo, mention you'll keep it simple; otherwise ask how many travelers are in the group.`;
+        break;
+      case "count":
+        prompt = `The user said ${input} travelers. Reply with a friendly acknowledgement and ask for travel dates, suggesting an August option.`;
+        break;
+      case "dates":
+        prompt = `The user selected ${input} travel dates. Reply with a short confirmation and ask what kind of trip they want, with examples like food, nightlife, shopping, culture, exploration, beaches.`;
+        break;
+      case "interests":
+        prompt = `The user picked these interests: ${input}. Reply with a short acknowledgement and ask for a budget per person including flights.`;
+        break;
+      case "budget":
+        prompt = `The user chose a budget of ${input}. Reply with a concise summary of the trip so far and ask if they want you to find the best flights.`;
+        break;
+      case "flightSearch":
+        prompt = `The user chose ${input} to search flights. Reply with a friendly confirmation that you're searching flights to ${ctx.destination || "their destination"} and ask them to pick the best option.`;
+        break;
+      case "confirmTravelers":
+        prompt = `The user confirmed the traveler details. Reply with a friendly review summary and ask how they'd like to pay in this sandbox demo.`;
+        break;
+      case "pay":
+        prompt = `The user selected ${input} to pay. Reply with a payment confirmation and let them know you're confirming the booking.`;
+        break;
+      case "post":
+        prompt = `The user asked: ${input}. Provide a helpful travel answer for ${ctx.destination || "their destination"} in one or two sentences.`;
+        break;
+      case "food":
+        prompt = `The user selected a food preference: ${input}. Reply with a short acknowledgement and tell them you'll map the best spots near their hotel.`;
+        break;
+      default:
+        return null;
+    }
+
+    try {
+      return await callOpenAI(prompt);
+    } catch (error) {
+      console.error(error);
+      return null;
+    }
+  };
+
   /* ---------------- scripted flow ---------------- */
 
   useEffect(() => {
@@ -116,22 +302,27 @@ export default function TravelGenie() {
   }, [say]);
 
   const onName = async (name) => {
+    const cleanName = normalizeName(name);
     addUser(name);
     setInput({ type: "none" });
-    setCtx((c) => ({ ...c, name }));
-    await say([`Nice to meet you, ${name}! Where are we heading?`]);
+    setCtx((c) => ({ ...c, name: cleanName }));
+    await say([`Nice to meet you, ${cleanName}! Where are we heading?`]);
     setInput({ type: "chips", step: "destination", options: ["Bangkok", "Dubai", "Tokyo", "✨ Surprise me"] });
   };
 
   const onDestination = async (choice) => {
     addUser(choice);
     setInput({ type: "none" });
-    if (choice !== "Bangkok") {
-      await say(["Nice pick — for this demo my richest data is Bangkok, so let's head there. The full build supports any destination. 🇹🇭"]);
+    const destination = choice === "✨ Surprise me" ? randomDestination() : choice;
+    if (choice === "✨ Surprise me") {
+      await say([`Nice — I’ve picked ${destination} for you. Your trip summary will preserve that destination.`]);
+    } else if (choice !== "Bangkok") {
+      await say([`Nice pick — I’ll keep your selected destination as ${destination}. Your trip summary will preserve ${destination}.`]);
     }
-    setCtx((c) => ({ ...c, destination: "Bangkok" }));
+    setCtx((c) => ({ ...c, destination, insights: defaultInsights(destination, c.interests) }));
     setPhase("profile");
-    await say(["Great choice! And you're flying from Bengaluru, right?"]);
+    const reply = await generateStepReply("destination", choice);
+    await say([reply || "Great choice! And you're flying from Bengaluru, right?"]);
     setInput({ type: "chips", step: "origin", options: ["Yes, Bengaluru ✓", "Somewhere else"] });
   };
 
@@ -142,7 +333,8 @@ export default function TravelGenie() {
       await say(["For this demo I'll keep Bengaluru as the origin — the full build lets you pick any city."]);
     }
     setCtx((c) => ({ ...c, origin: "Bengaluru" }));
-    await say(["Who's joining you?"]);
+    const reply = await generateStepReply("origin", choice);
+    await say([reply || "Who's joining you?"]);
     setInput({ type: "chips", step: "companions", options: ["Solo", "Couple", "Friends", "Family"] });
   };
 
@@ -150,11 +342,13 @@ export default function TravelGenie() {
     addUser(choice);
     setInput({ type: "none" });
     setCtx((c) => ({ ...c, companionType: choice }));
+    const reply = await generateStepReply("companions", choice);
     if (choice === "Solo") {
       setCtx((c) => ({ ...c, travelers: 1 }));
+      await say([reply || "Nice, solo trips are great — let's keep this efficient."]);
       await askDates();
     } else {
-      await say(["How many of you are traveling?"]);
+      await say([reply || "How many of you are traveling?"]);
       setInput({ type: "chips", step: "count", options: ["2", "3", "4", "5+"] });
     }
   };
@@ -163,7 +357,9 @@ export default function TravelGenie() {
     addUser(choice);
     setInput({ type: "none" });
     setCtx((c) => ({ ...c, travelers: choice === "5+" ? 5 : parseInt(choice) }));
-    await askDates();
+    const reply = await generateStepReply("count", choice);
+    await say([reply || "Great, and what dates would you like? Here are some good windows in August:"]);
+    setInput({ type: "chips", step: "dates", options: ["12 – 17 Aug", "19 – 24 Aug", "26 – 31 Aug"] });
   };
 
   const askDates = async () => {
@@ -175,10 +371,9 @@ export default function TravelGenie() {
     addUser(choice);
     setInput({ type: "none" });
     setCtx((c) => ({ ...c, dates: choice, duration: 5 }));
-    await say([
-      "Locked in ✓ Heads up — that's monsoon season in Bangkok, so expect some rain. I'll factor that in.",
-      "What kind of trip is this? Pick everything that sounds fun:",
-    ]);
+    const reply = await generateStepReply("dates", choice);
+    const destination = ctxRef.current.destination || "your destination";
+    await say([reply || `Locked in ✓ I'll factor in local weather for ${destination}.`, "What kind of trip is this? Pick everything that sounds fun:"]);
     setMultiSel([]);
     setInput({ type: "multi", step: "interests", options: ["🍜 Food", "🌙 Nightlife", "🛍 Shopping", "🏛 Culture", "🧭 Exploration", "🏖 Beaches"] });
   };
@@ -188,7 +383,8 @@ export default function TravelGenie() {
     addUser(sel.join(", "));
     setInput({ type: "none" });
     setCtx((c) => ({ ...c, interests: sel.map((s) => s.replace(/^\S+\s/, "")) }));
-    await say(["And roughly what's the budget per person, flights included?"]);
+    const reply = await generateStepReply("interests", sel.join(", "));
+    await say([reply || "And roughly what's the budget per person, flights included?"]);
     setInput({ type: "chips", step: "budget", options: ["₹40,000", "₹60,000", "₹80,000+"] });
   };
 
@@ -196,19 +392,20 @@ export default function TravelGenie() {
     addUser(choice);
     setInput({ type: "none" });
     const budget = choice === "₹40,000" ? 40000 : choice === "₹60,000" ? 60000 : 80000;
-    setCtx((c) => ({ ...c, budget }));
     setPhase("planning");
     const c = { ...ctxRef.current, budget };
+    const destination = c.destination || "your destination";
+    const liveInsights = await fetchDestinationInsights(destination, c.interests, budget);
+    const insights = liveInsights || defaultInsights(destination, c.interests);
+    setCtx((prev) => ({ ...prev, budget, insights }));
     await sayCard(
       { role: "summary", ctx: c },
       [
         `Perfect, I think I understand your trip now, ${c.name}. 👇`,
       ]
     );
-    await say([
-      "I've added weather, packing and local intel to your trip panel on the right — rain is expected, so I found you a water-resistant backpack. →",
-      "Ready when you are — want me to find the best flights?",
-    ]);
+    const reply = await generateStepReply("budget", choice);
+    await say([reply || `I've added weather, packing and local intel to your trip panel on the right — ${insights.bagSuggestion}. →`, "Ready when you are — want me to find the best flights?"]);
     setInput({ type: "chips", step: "flightSearch", options: ["✈️ Find Best Flights", "Cheapest only", "Direct only"] });
   };
 
@@ -216,9 +413,11 @@ export default function TravelGenie() {
     addUser(choice);
     setInput({ type: "none" });
     setPhase("flights");
-    await say(["Searching Bengaluru → Bangkok for 12 Aug, 4 travelers… ✈️"]);
+    const reply = await generateStepReply("flightSearch", choice);
+    const destination = ctxRef.current.destination || "your destination";
+    await say([reply || `Searching flights to ${destination} for 12 Aug, 4 travelers… ✈️`]);
     await sayCard({ role: "flights" });
-    await say(["My take: Thai Airways costs ₹2,500 more than the cheapest option but saves almost 5 hours and includes checked bags — worth it for a 5-day trip."]);
+    await say([`My take: this recommended flight saves almost 5 hours compared with the cheapest option and includes checked bags — solid for a 5-day trip to ${destination}.`]);
     setInput({ type: "flightSelect" });
   };
 
@@ -235,7 +434,8 @@ export default function TravelGenie() {
     addUser(choice);
     setInput({ type: "none" });
     setPhase("payment");
-    await say(["Here's your final review. The panel on the right is now tracking your booking checklist. →"]);
+    const reply = await generateStepReply("confirmTravelers", choice);
+    await say([reply || "Here's your final review. The panel on the right is now tracking your booking checklist. →"]);
     await sayCard({ role: "review" });
     await say(["How would you like to pay? (Sandbox — no real money moves.)"]);
     setInput({ type: "chips", step: "pay", options: ["UPI", "Credit / Debit Card", "Net Banking"] });
@@ -244,16 +444,18 @@ export default function TravelGenie() {
   const onPay = async (method) => {
     addUser(method + " · Pay & Confirm");
     setInput({ type: "none" });
-    await say(["Processing demo payment… 🔒", "Confirming with airline (sandbox)…"]);
+    const reply = await generateStepReply("pay", method);
+    await say([reply || "Processing demo payment… 🔒", "Confirming with airline (sandbox)…"]);
     await delay(600);
     setPhase("confirmed");
     setCtx((c) => ({ ...c, booked: true }));
+    const destination = ctxRef.current.destination || "your destination";
     await sayCard({ role: "confirmation" }, [
-      `🎉 Your flight is booked, ${ctxRef.current.name}! Your Bangkok trip is officially taking shape.`,
+      `🎉 Your flight is booked, ${ctxRef.current.name}! Your ${destination} trip is officially taking shape.`,
     ]);
     await say([
-      "Your flight is sorted ✈️ Now let's find somewhere great to stay.",
-      "Based on your budget, 6:20 AM arrival, and your food + nightlife interests, these are my top matches:",
+      `Your flight is sorted ✈️ Now let's find somewhere great to stay in ${destination}.`,
+      `Based on your budget, 6:20 AM arrival, and your ${ctxRef.current.interests?.join(" + ") || "selected"} interests, these are my top matches:`,
     ]);
     await sayCard({ role: "hotels" });
     setInput({ type: "hotelSelect" });
@@ -264,10 +466,11 @@ export default function TravelGenie() {
     setInput({ type: "none" });
     setCtx((c) => ({ ...c, hotel: h }));
     setPhase("complete");
+    const destination = ctxRef.current.destination || "your destination";
     await sayCard({ role: "hotelConfirm", hotel: h }, ["Booking your stay… (sandbox)"]);
     await say([
-      `That's your whole trip planned, ${ctxRef.current.name} — flight, stay, packing and local intel, all from one conversation. 🇹🇭`,
-      "Ask me anything else about Bangkok, or explore the panel on the right.",
+      `That's your whole trip planned, ${ctxRef.current.name} — flight, stay, packing and local intel, all from one conversation.`,
+      `Ask me anything else about ${destination}, or explore the panel on the right.`,
     ]);
     setInput({ type: "chips", step: "post", options: ["🍜 Best street food near my hotel", "🚕 Airport transfer options", "💱 How much cash to carry?"] });
   };
@@ -275,13 +478,25 @@ export default function TravelGenie() {
   const onPost = async (choice) => {
     addUser(choice);
     setInput({ type: "none" });
-    const answers = {
-      "🍜 Best street food near my hotel": "Around Sukhumvit Asok you're 10 min from Soi 38 night stalls — try the mango sticky rice and boat noodles. Chinatown (Yaowarat) is a 20-min Metro ride for the full street-food crawl.",
-      "🚕 Airport transfer options": "You land at 6:20 AM — the Airport Rail Link starts 6:00 AM (₹120/person, 30 min to Phaya Thai, then BTS to Asok). A Grab taxi for 4 people costs about ₹900 total and is door-to-door. With 4 friends and luggage, take the Grab.",
-      "💱 How much cash to carry?": "Bangkok is card-friendly but street food and markets are cash-only. For 5 days on your budget, carry roughly ฿4,000–5,000 (~₹10–12K) per person in cash and top up at Superrich exchange counters — better rates than the airport.",
-    };
-    await say([answers[choice]]);
-    setInput({ type: "chips", step: "post", options: Object.keys(answers).filter((k) => k !== choice) });
+    const reply = await generateStepReply("post", choice);
+    if (reply) {
+      await say([reply]);
+    } else {
+      const destination = ctxRef.current.destination || "your destination";
+      const answers = {
+        "🍜 Best street food near my hotel": isBangkok(destination)
+          ? "Around Sukhumvit Asok you're 10 min from Soi 38 night stalls — try the mango sticky rice and boat noodles. Chinatown (Yaowarat) is a 20-min Metro ride for the full street-food crawl."
+          : `I can suggest the best local food and market spots near your hotel in ${destination}. Focus on the most popular street eats and local favorites for a quick, delicious experience.`,
+        "🚕 Airport transfer options": `For ${destination}, I recommend checking the best airport transfer options into the city center — local rail, ride apps, or hotel pick-up are usually the fastest.`,
+        "💱 How much cash to carry?": `For ${destination}, carry enough local cash for street food, tips, and small purchases, plus a card for larger expenses. I can help estimate the amount if you'd like.`,
+      };
+      await say([answers[choice]]);
+    }
+    setInput({ type: "chips", step: "post", options: Object.keys({
+      "🍜 Best street food near my hotel": true,
+      "🚕 Airport transfer options": true,
+      "💱 How much cash to carry?": true,
+    }).filter((k) => k !== choice) });
   };
 
   /* right panel → left chat interlink */
@@ -295,8 +510,9 @@ export default function TravelGenie() {
 
   const onPanelFood = async () => {
     if (typing) return;
-    addUser("Explore Bangkok food");
-    await say(["You selected food experiences 🍜 What sounds best?"]);
+    const destination = ctxRef.current.destination || "your destination";
+    addUser(`Explore ${destination} food`);
+    await say([`You selected food experiences 🍜 What sounds best in ${destination}?`]);
     setInput({ type: "chips", step: "food", options: ["Street food", "Night markets", "Food tour", "Desserts"] });
   };
 
@@ -312,12 +528,27 @@ export default function TravelGenie() {
   /* free text fallback */
   const onFreeText = async (t) => {
     addUser(t);
-    if (/rain|weather/i.test(t)) {
-      await say(["August is monsoon season in Bangkok — short heavy showers most afternoons, ~28–33°C. That's why I recommended the water-resistant backpack in your panel. →"]);
-    } else if (/visa|entry/i.test(t)) {
-      await say(["Indian passport holders currently get visa-free entry to Thailand for short tourist stays — always verify on the official Thai immigration site before flying. I've kept an Entry card in your panel as a reminder. →"]);
-    } else {
-      await say(["Good question — in the full build I'd answer that with live data. For this demo, try the suggested options below or the cards in your trip panel. →"]);
+    const destination = ctxRef.current.destination || "your destination";
+    if (!OPENAI_KEY) {
+      if (/rain|weather/i.test(t)) {
+        await say([`Weather can vary in ${destination}. Pack a light rain layer and check the local forecast before you leave.`]);
+      } else if (/visa|entry/i.test(t)) {
+        await say([destination !== "your destination"
+          ? `Visa rules for ${destination} vary by nationality. Always verify the official immigration website before you fly.`
+          : "Visa and entry requirements vary by destination. Check the local embassy or official government site before traveling."]);
+      } else {
+        await say(["Good question — in the full build I'd answer that with live data. For this demo, try the suggested options below or the cards in your trip panel. →"]);
+      }
+      return;
+    }
+
+    await say(["Let me fetch the latest travel answer for you…"]);
+    try {
+      const reply = await callOpenAI(t);
+      await say([reply]);
+    } catch (error) {
+      console.error(error);
+      await say(["I couldn't reach the live model just now. Please try again in a moment."]);
     }
   };
 
@@ -584,7 +815,7 @@ function RightPanel({ ctx, phase, platformIdx, showPlatforms, setShowPlatforms, 
       {/* trip summary — always pinned once destination known */}
       {has("destination") && (
         <PCard accent>
-          <div className="tg-display font-bold text-lg">BLR → BKK</div>
+          <div className="tg-display font-bold text-lg">{ctx.origin || "BLR"} → {ctx.destination}</div>
           <div className="text-xs text-gray-500 mt-1 space-x-1">
             {has("dates") && <span>{ctx.dates} · 5 days</span>}
             {has("travelers") && <span>· {ctx.travelers} {ctx.companionType?.toLowerCase()}</span>}
@@ -627,7 +858,7 @@ function RightPanel({ ctx, phase, platformIdx, showPlatforms, setShowPlatforms, 
           )}
           <PCard title="🚕 ARRIVAL">
             <div className="text-sm">Landing 6:20 AM · Aug 12</div>
-            <div className="text-xs text-gray-500 mt-1">Airport Rail Link opens 6:00 AM · Grab ≈ ₹900 for 4</div>
+            <div className="text-xs text-gray-500 mt-1">{(ctx.insights?.arrival) || arrivalAdvice(ctx.destination)}</div>
             <PBtn>PLAN AIRPORT TRANSFER</PBtn>
           </PCard>
         </>
@@ -657,13 +888,13 @@ function RightPanel({ ctx, phase, platformIdx, showPlatforms, setShowPlatforms, 
       {(phase === "planning" || phase === "flights" || phase === "confirmed" || phase === "complete") && (
         <>
           {phase !== "payment" && (
-            <PCard title="🌧 RAIN EXPECTED" accent={phase === "planning"}>
-              <div className="text-sm">Monsoon season — short heavy afternoon showers likely, 28–33°C.</div>
+            <PCard title="🌧 TRIP WEATHER" accent={phase === "planning"}>
+              <div className="text-sm">{ctx.insights?.weather || `Monsoon season — short heavy afternoon showers likely, 28–33°C.`}</div>
             </PCard>
           )}
           <PCard title="🎒 PACK SMARTER">
-            <div className="text-sm font-semibold">Water-resistant backpack</div>
-            <div className="text-xs text-gray-500 mt-1">WHY? Rain + walking-heavy trip.</div>
+            <div className="text-sm font-semibold">{ctx.insights?.bagSuggestion || "Water-resistant backpack"}</div>
+            <div className="text-xs text-gray-500 mt-1">{ctx.insights?.packing || "WHY? Rain + walking-heavy trip."}</div>
             <div className="flex items-center justify-between mt-3 px-3 py-2 rounded-xl" style={{ background: "#F5F7F4" }}>
               <div>
                 <div className="text-[10px] font-bold" style={{ color: "#8A6410" }}>{current.name === best.name ? "BEST OPTION" : "SELECTED"}</div>
@@ -691,9 +922,9 @@ function RightPanel({ ctx, phase, platformIdx, showPlatforms, setShowPlatforms, 
             <div className="text-[10px] text-gray-400 mt-1.5">Demo comparison — live prices in production.</div>
           </PCard>
           <PCard title="🍜 YOU MAY LIKE">
-            <PLine>Chinatown street food (Yaowarat)</PLine>
-            <PLine>Night markets — Jodd Fairs</PLine>
-            <PLine>Mango sticky rice</PLine>
+            {(ctx.insights?.foodHighlights ? ctx.insights.foodHighlights.split(/[;,]+/) : foodInterestLabels(ctx.destination)).map((item) => (
+              <PLine key={item}>{item.trim()}</PLine>
+            ))}
             <PBtn onClick={onFood}>EXPLORE</PBtn>
           </PCard>
         </>
@@ -703,11 +934,10 @@ function RightPanel({ ctx, phase, platformIdx, showPlatforms, setShowPlatforms, 
       {has("destination") && phase !== "payment" && (
         <>
           <PCard title="💱 MONEY">
-            <div className="text-sm">Thai Baht · ₹1 ≈ ฿0.42</div>
-            <div className="text-xs text-gray-500 mt-0.5">Demo rate — live FX in production</div>
+            <div className="text-sm">{ctx.insights?.currency || localCurrencyLabel(ctx.destination)}</div>
           </PCard>
           <PCard title="🛂 ENTRY">
-            <div className="text-sm">Visa-free short stays for Indian passports</div>
+            <div className="text-sm">{ctx.insights?.entry || entryLabel(ctx.destination)}</div>
             <div className="text-xs text-gray-500 mt-0.5">Always verify official requirements</div>
           </PCard>
         </>
